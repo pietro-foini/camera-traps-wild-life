@@ -1,7 +1,10 @@
 import asyncio
+import json
 import os
 import sys
-from datetime import datetime
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -14,8 +17,26 @@ load_dotenv(Path(__file__).parent / ".env")
 SITE = os.environ["SITE"]
 VICTRON_MAC = os.environ["VICTRON_MAC"].replace(":", "").upper()
 VICTRON_KEY = os.environ["VICTRON_KEY"]
+VICTRON_API_URL = os.environ["VICTRON_API_URL"]
+
 SCAN_TIMEOUT_SEC = 15.0
+HTTP_TIMEOUT_SEC = 15.0
 VICTRON_MANUFACTURER_ID = 0x02E1
+
+
+def send_to_server(reading: dict[str, Any]) -> None:
+    """Sends a single reading directly to FastAPI; drops it if offline."""
+    req = urllib.request.Request(
+        VICTRON_API_URL,
+        data=json.dumps(reading).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT_SEC) as resp:
+            print(f"Sent to server successfully (HTTP {resp.status}).")
+    except (urllib.error.URLError, TimeoutError) as e:
+        print(f"Connection failed, reading skipped: {e}")
 
 
 async def read_victron_once() -> dict[str, Any] | None:
@@ -41,13 +62,14 @@ async def read_victron_once() -> dict[str, Any] | None:
             charge_state = parsed.get_charge_state()
             result.update(
                 {
-                    "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    "site": SITE,
                     "state": getattr(charge_state, "name", str(charge_state)),
                     "battery_v": parsed.get_battery_voltage(),
                     "battery_a": parsed.get_battery_charging_current(),
                     "solar_w": parsed.get_solar_power(),
                     "yield_wh": parsed.get_yield_today(),
                     "load_a": parsed.get_external_device_load(),
+                    "recorded_at": datetime.now(timezone.utc).isoformat(),
                 }
             )
             found.set()
@@ -75,11 +97,13 @@ def main() -> None:
         print(f"No BLE signal received within {SCAN_TIMEOUT_SEC}s.")
         sys.exit(1)
 
-    print(f"Timestamp : {data['timestamp']}")
+    print(f"Timestamp : {data['recorded_at']}")
     print(f"State     : {data['state']}")
     print(f"Battery   : {data['battery_v']} V ({data['battery_a']} A)")
     print(f"Solar     : {data['solar_w']} W (Today: {data['yield_wh']} Wh)")
     print(f"Load      : {data['load_a']} A")
+
+    send_to_server(data)
 
 
 if __name__ == "__main__":

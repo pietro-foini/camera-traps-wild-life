@@ -64,14 +64,15 @@ pip install -r requirements.txt
 
 Create a `.env` file in the same folder as `trap.py` and `victron.py`:
 
-| Variable      | Required | Description                                          |
-|---------------|----------|------------------------------------------------------|
-| `SITE`        | Yes      | Name of the site where the camera trap is installed  |
-| `LATITUDE`    | Yes      | Latitude of the camera trap                          |
-| `LONGITUDE`   | Yes      | Longitude of the camera trap                         |
-| `FILER_URL`   | Yes      | URL of the SeaweedFS filer used for uploads          |
-| `VICTRON_MAC` | Yes      | Bluetooth MAC address of the Victron SmartSolar      |
-| `VICTRON_KEY` | Yes      | Instant Readout key from the VictronConnect app      |
+| Variable          | Required | Description                                         |
+|-------------------|----------|-----------------------------------------------------|
+| `SITE`            | Yes      | Name of the site where the camera trap is installed |
+| `LATITUDE`        | Yes      | Latitude of the camera trap                         |
+| `LONGITUDE`       | Yes      | Longitude of the camera trap                        |
+| `FILER_URL`       | Yes      | URL of the SeaweedFS filer used for uploads         |
+| `VICTRON_API_URL` | Yes      | API URL for Victron data readings                   |
+| `VICTRON_MAC`     | Yes      | Bluetooth MAC address of the Victron SmartSolar     |
+| `VICTRON_KEY`     | Yes      | Instant Readout key from the VictronConnect app     |
 
 
 ## 7. Run the scripts
