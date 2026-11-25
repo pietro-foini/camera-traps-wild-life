@@ -122,3 +122,20 @@ class VideoValidationModel(Base):
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
 
     video = relationship("VideoInputModel", back_populates="validations")
+
+
+class VictronReadingModel(Base):
+    """Stores solar charger and battery telemetry readings collected via BLE."""
+
+    __tablename__ = "victron_readings"
+
+    id = Column(Integer, primary_key=True, index=True)
+    site = Column(String, nullable=False)
+    state = Column(String, nullable=False)
+    battery_v = Column(Float, nullable=False)
+    battery_a = Column(Float, nullable=False)
+    solar_w = Column(Float, nullable=False)
+    yield_wh = Column(Float, nullable=False)
+    load_a = Column(Float, nullable=True)
+    recorded_at = Column(DateTime(timezone=True), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)

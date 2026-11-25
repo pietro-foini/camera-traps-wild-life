@@ -1,4 +1,5 @@
 import base64
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -92,3 +93,16 @@ class InputMessage(BaseModel):
     id: int
     uri: str
     name: str
+
+
+class VictronReadingInput(BaseModel):
+    """Telemetry payload sent by Raspberry Pi from Victron BLE."""
+
+    site: str
+    state: str
+    battery_v: float
+    battery_a: float
+    solar_w: float
+    yield_wh: float
+    load_a: float | None = None
+    recorded_at: datetime
