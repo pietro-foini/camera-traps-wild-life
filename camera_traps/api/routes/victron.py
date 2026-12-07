@@ -25,6 +25,7 @@ def save_victron_reading(
         solar_w=item.solar_w,
         yield_wh=item.yield_wh,
         load_a=item.load_a,
+        temperature=item.temperature,
         recorded_at=item.recorded_at,
     )
     db.add_record(record)
