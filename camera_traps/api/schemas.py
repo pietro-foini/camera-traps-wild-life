@@ -105,4 +105,5 @@ class VictronReadingInput(BaseModel):
     solar_w: float
     yield_wh: float
     load_a: float | None = None
+    temperature: float | None = None
     recorded_at: datetime
