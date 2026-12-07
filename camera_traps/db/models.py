@@ -137,5 +137,6 @@ class VictronReadingModel(Base):
     solar_w = Column(Float, nullable=False)
     yield_wh = Column(Float, nullable=False)
     load_a = Column(Float, nullable=True)
+    temperature = Column(Float, nullable=True)
     recorded_at = Column(DateTime(timezone=True), nullable=False)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)

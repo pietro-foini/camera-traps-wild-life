@@ -43,12 +43,10 @@ def send_to_server(reading: dict[str, Any]) -> None:
 
 async def read_victron_once() -> dict[str, Any] | None:
     done = asyncio.Event()
-    result: dict[str, Any] = {}
+    found: dict[str, Any] = {}
 
     def callback(device: Any, adv_data: Any) -> None:
         addr = device.address.replace(":", "").upper()
-        if addr not in (VICTRON_MAC, VICTRON_SENSE_MAC):
-            return
 
         raw = adv_data.manufacturer_data.get(VICTRON_MANUFACTURER_ID)
         if not raw or not raw.startswith(b"\x10"):
@@ -58,29 +56,12 @@ async def read_victron_once() -> dict[str, Any] | None:
         if not parser_cls:
             return
 
-        try:
-            if addr == VICTRON_MAC and "state" not in result:
-                parsed = parser_cls(VICTRON_KEY).parse(raw)
-                cs = parsed.get_charge_state()
-                result.update(
-                    {
-                        "site": SITE,
-                        "state": getattr(cs, "name", str(cs)),
-                        "battery_v": parsed.get_battery_voltage(),
-                        "battery_a": parsed.get_battery_charging_current(),
-                        "solar_w": parsed.get_solar_power(),
-                        "yield_wh": parsed.get_yield_today(),
-                        "load_a": parsed.get_external_device_load(),
-                        "recorded_at": datetime.now(timezone.utc).isoformat(),
-                    }
-                )
-            elif addr == VICTRON_SENSE_MAC and "battery_temp_c" not in result:
-                parsed = parser_cls(VICTRON_SENSE_KEY).parse(raw)
-                result["battery_temp_c"] = parsed.get_temperature()
-        except Exception as e:
-            print(f"Error decoding Victron BLE packet: {e}")
+        if addr == VICTRON_MAC:
+            found["mppt"] = parser_cls(VICTRON_KEY).parse(raw)
+        elif addr == VICTRON_SENSE_MAC:
+            found["sense"] = parser_cls(VICTRON_SENSE_KEY).parse(raw)
 
-        if "state" in result and "battery_temp_c" in result:
+        if "mppt" in found and "sense" in found:
             done.set()
 
     scanner = BleakScanner(detection_callback=callback)
@@ -92,7 +73,24 @@ async def read_victron_once() -> dict[str, Any] | None:
     finally:
         await scanner.stop()
 
-    return result if "state" in result else None
+    if "mppt" not in found or "sense" not in found:
+        return None
+
+    mppt = found["mppt"]
+    sense = found["sense"]
+    charge_state = mppt.get_charge_state()
+
+    return {
+        "site": SITE,
+        "state": getattr(charge_state, "name", str(charge_state)),
+        "battery_v": mppt.get_battery_voltage(),
+        "battery_a": mppt.get_battery_charging_current(),
+        "solar_w": mppt.get_solar_power(),
+        "yield_wh": mppt.get_yield_today(),
+        "load_a": mppt.get_external_device_load(),
+        "temperature": sense.get_temperature(),
+        "recorded_at": datetime.now(timezone.utc).isoformat(),
+    }
 
 
 def main() -> None:
@@ -103,12 +101,12 @@ def main() -> None:
         print(f"No BLE signal received within {SCAN_TIMEOUT_SEC}s.")
         sys.exit(1)
 
-    print(f"Timestamp : {data['recorded_at']}")
-    print(f"State     : {data['state']}")
-    print(f"Battery   : {data['battery_v']} V ({data['battery_a']} A)")
-    print(f"Solar     : {data['solar_w']} W (Today: {data['yield_wh']} Wh)")
-    print(f"Load      : {data['load_a']} A")
-    print(f"Battery T : {data.get('battery_temp_c')} °C")
+    print(f"Timestamp   : {data['recorded_at']}")
+    print(f"State       : {data['state']}")
+    print(f"Battery     : {data['battery_v']} V ({data['battery_a']} A)")
+    print(f"Solar       : {data['solar_w']} W (Today: {data['yield_wh']} Wh)")
+    print(f"Load        : {data['load_a']} A")
+    print(f"Temperature : {data['temperature']} °C")
 
     send_to_server(data)
 
