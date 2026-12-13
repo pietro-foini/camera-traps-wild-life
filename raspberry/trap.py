@@ -114,7 +114,7 @@ def main() -> None:
             if upload_to_seaweed(filepath, duration):
                 os.remove(filepath)
             else:
-                backup_dir = "/backup_videos"
+                backup_dir = "./backup_videos"
                 os.makedirs(backup_dir, exist_ok=True)
                 shutil.move(filepath, os.path.join(backup_dir, os.path.basename(filepath)))
 
