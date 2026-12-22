@@ -93,7 +93,6 @@ def main() -> None:
         main={"size": (1920, 1080)},
         controls={
             "FrameDurationLimits": (frame_duration_us, frame_duration_us),
-            "AfMode": controls.AfModeEnum.Continuous,
         },
         buffer_count=6,
     )
