@@ -69,7 +69,12 @@ def capture_video_while_motion(pir: MotionSensor, picam2: Picamera2, encoder: H2
     last_motion_time = start_time
 
     while (time.time() - start_time) < MAX_VIDEO_DURATION_SEC:
-        if pir.is_active:
+        try:
+            active = pir.is_active
+        except RuntimeError:
+            active = False
+
+        if active:
             last_motion_time = time.time()
         else:
             if (time.time() - last_motion_time) >= GRACE_PERIOD_SEC:
