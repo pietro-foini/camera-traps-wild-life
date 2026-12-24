@@ -6,7 +6,7 @@ from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
-from gpiozero import MotionSensor
+from gpiozero import LED, MotionSensor
 from libcamera import controls
 from picamera2 import Picamera2
 from picamera2.encoders import H264Encoder
@@ -23,6 +23,14 @@ PIR_PIN = 17
 MAX_VIDEO_DURATION_SEC = 30
 GRACE_PERIOD_SEC = 5
 FPS = 20
+LED_PIN = 18
+LIGHT_ON_HOUR = 10
+LIGHT_OFF_HOUR = 7
+
+
+def is_night() -> bool:
+    hour = datetime.now().hour
+    return hour >= LIGHT_ON_HOUR or hour < LIGHT_OFF_HOUR
 
 
 def upload_to_seaweed(filepath: str, duration: float, mime_type: str = "video/mp4") -> bool:
@@ -101,6 +109,7 @@ def main() -> None:
     encoder = H264Encoder(bitrate=5000000, repeat=True)
 
     pir = MotionSensor(PIR_PIN, queue_len=1)
+    light = LED(LED_PIN)
     print(f"PIR (GPIO {PIR_PIN}) active! Camera in low-power standby. Waiting for motion...")
 
     try:
@@ -108,7 +117,12 @@ def main() -> None:
             pir.wait_for_active()
             print("Activity detected by PIR sensor!")
 
-            filepath, duration = capture_video_while_motion(pir, picam2, encoder)
+            if is_night():
+                light.on()
+            try:
+                filepath, duration = capture_video_while_motion(pir, picam2, encoder)
+            finally:
+                light.off()
 
             if upload_to_seaweed(filepath, duration):
                 os.remove(filepath)
